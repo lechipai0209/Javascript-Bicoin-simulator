@@ -24,7 +24,10 @@ class Block{
         do {
             nonce++ ;
             timestamp = Date.now() ;
-            difficulty = Block.adjustDifficulty({originalBlock: lastBlock, timestamp}) ;
+            difficulty = Block.adjustDifficulty({lastBlock: lastBlock, timestamp}) ;
+            // difficulty 只會是上一個block的正負1，因為每一次都是用lastBlock的difficulty校調
+            //不管上一個iteration如何，這一個iteration 都是重新回到lastBlock.difficulty 為基準
+
             hash = cryptoHash(timestamp, lastHash, data, nonce, difficulty) ;
         } while (hexToBinary(hash).substring(0, difficulty) !== '0'.repeat(difficulty)) ;
 
@@ -32,10 +35,10 @@ class Block{
 
     }
 
-    static adjustDifficulty({originalBlock, timestamp}){
-        const { difficulty } = originalBlock ;
+    static adjustDifficulty({lastBlock, timestamp}){
+        let { difficulty } = lastBlock ;
         if(difficulty < 1 ) return 1
-        if ( (timestamp - originalBlock.timestamp) >  MINE_RATE ) return difficulty-1  ;
+        if ( (timestamp - lastBlock.timestamp) >  MINE_RATE )return difficulty-1  ;
         return difficulty + 1 ; 
     }
 }

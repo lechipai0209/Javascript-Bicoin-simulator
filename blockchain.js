@@ -19,18 +19,20 @@ class Blockchain {
 
     static isValidChain(chain) {
         if (JSON.stringify(chain[0]) !== JSON.stringify (Block.genesis())) return false ;
-         
         for (let i=1; i<chain.length; i++) {
-            const actualLastHash = chain[i-1].hash ;
             const { timestamp, lastHash, hash, data, difficulty, nonce } = chain[i] ;
+            const actualLastHash = chain[i-1].hash ;
+            const lastDifficulty = chain[i-1].difficulty ;
             
-            if (lastHash !== actualLastHash)  return false ;
+            
 
+            if (lastHash !== actualLastHash)  return false ;
             const validHash = cryptoHash(timestamp, lastHash, data, difficulty, nonce) ;
 
             if (hash !==  validHash) return false ;
+
+            if ( Math.abs(lastDifficulty - difficulty) > 1 ) return false ;
         }
-          
         return true ;
     }
 

@@ -1,5 +1,6 @@
 const Blockchain = require('./blockchain') ;
 const Block = require('./block') ;
+const cryptoHash = require('./crypto-hash') ;
 
 describe('Blockchain', () => {
     
@@ -62,11 +63,20 @@ describe('Blockchain', () => {
                 }) ;
             })
 
-            // describe('and the chain contains a block with a jumped difficulty', () => {
-            //     it('return false', () => {
-            //         const lastBLock 
-            //     })
-            // })
+            describe('and the chain contains a block with a jumped difficulty', () => {
+                it('return false', () => {
+                    const lastBlock = blockchain.chain[blockchain.lastBlockIndex] ;
+                    const lastHash = lastBlock.hash ;
+                    const timestamp = Date.now() ;
+                    const nonce = 0 ;
+                    const data = [] ;
+                    const difficulty = lastBlock.difficulty + 3 ;
+                    const hash = cryptoHash(timestamp, lastHash, difficulty, nonce, data) ;
+                    const badBlock = new Block({lastHash, timestamp, nonce, hash, difficulty, data}) ;
+                    blockchain.chain.push(badBlock) ;
+                    expect(Blockchain.isValidChain(blockchain.chain)).toBe(false) ;
+                })
+            })
 
             describe('and the cahin does not contain any invalid blocks', () => {
                 it('returns ture', () => {
