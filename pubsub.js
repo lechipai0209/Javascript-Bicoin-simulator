@@ -7,7 +7,8 @@ const CHANNELS = {
 } ;
 
 class PubSub {
-    constructor() {
+    constructor({blockchain}) {
+        this.blockchain = blockchain ;
         const redisHost = '127.0.0.1';  
         const redisPort = 6379; 
         this.publisher = redis.createClient({ url: `redis://${redisHost}:${redisPort}` }) ; 
@@ -23,32 +24,52 @@ class PubSub {
 
         this.publisher.on('error', (err) => console.error('Publisher Error:', err));
         this.subscriber.on('error', (err) => console.error('Subscriber Error:', err));
-    
+        
+        await this.subscribeToChannels() ;
+    }
+    handleMessage(message, channel) {
+        console.log(`Message received. Channel: ${channel}. Message: ${message}.`);
+        const parsedMessage = JSON.parse(message) ;
+        if (channel === CHANNELS.BLOCKCHAIN) {
+            this.blockchain.replaceChain(parsedMessage) ;
+        } 
+        // 判斷邏輯寫在replaceChain裡面而已。所以錯誤的chain 或是惡意的
+        // 還是檔的下來
     }
 
     async subscribeToChannels() {
         for (let channel of Object.values(CHANNELS)) {
-            console.log(`Subscribing to channels ${channel}`) ;
-                await this.subscriber.subscribe(channel, (message, channel) => {
-                console.log(`Message received. Channel: ${channel}. Message: ${message}.`);
-            })
+            console.log(`Subscribing to channel ${channel}`) ;
+            await this.subscriber.subscribe(channel, (message, channel) => 
+                this.handleMessage(message, channel)
+            ) ;
         }
     }
 
-    async publish(channel, message) {
+
+    async publish({channel, message}) {
         console.log(`Publishing to channel ${channel}. Message: ${message}`) ;
         await this.publisher.publish(channel, message) ;
     }
 
+    broadcastChain() {
+        this.publish({
+            channel: CHANNELS.BLOCKCHAIN, 
+            message: JSON.stringify(this.blockchain.chain)
+        })
+    } ;
+
 }
 
-const a = async () => {
-    const pubsub = new PubSub() ;
-    await pubsub.subscribeToChannels() ;
-    pubsub.publish(CHANNELS.BLOCKCHAIN, 'hello') ;
+const test = async () => {
+    const Blockchain = require('./blockchain') ;
+    const blockchain = new Blockchain() ;
+    const pubsub = new PubSub({blockchain}) ;
+    pubsub.broadcastChain() ;
 }
 
-a() ;
+// test() ;
+
 module.exports = PubSub ;
 
 
