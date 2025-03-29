@@ -27,10 +27,12 @@ class PubSub {
     }
 
     async subscribeToChannels() {
-        console.log(`Subscribing to channels ${CHANNELS.TEST}`) ;
-        await this.subscriber.subscribe(CHANNELS.TEST, (channel, message) => {
-            console.log(`Message received. Channel: ${channel}. Message: ${message}.`);
-        })
+        for (let channel of Object.values(CHANNELS)) {
+            console.log(`Subscribing to channels ${channel}`) ;
+                await this.subscriber.subscribe(channel, (message, channel) => {
+                console.log(`Message received. Channel: ${channel}. Message: ${message}.`);
+            })
+        }
     }
 
     async publish(channel, message) {
@@ -43,7 +45,7 @@ class PubSub {
 const a = async () => {
     const pubsub = new PubSub() ;
     await pubsub.subscribeToChannels() ;
-    pubsub.publish(CHANNELS.TEST, 'hello') ;
+    pubsub.publish(CHANNELS.BLOCKCHAIN, 'hello') ;
 }
 
 a() ;
