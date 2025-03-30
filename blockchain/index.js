@@ -1,5 +1,5 @@
 const Block = require('./block') ;
-const cryptoHash = require('./crypto-hash') ;
+const cryptoHash = require('../crypto-hash') ;
 
 class Blockchain {
     constructor(){
@@ -8,6 +8,15 @@ class Blockchain {
     }
 
     addBlock({data}) {
+
+        /**
+         *  in Block.js's mineBlock(), we need provide lastBlock and data
+         *  and now class Blockchain already knows the LastBlock, so we
+         * only need to provide data
+         * 
+         *  and this conbines two movements: create a block + really chains it
+         */
+
         const newBlock = Block.mineBlock({
             lastBlock: this.chain[this.lastBlockIndex], 
             data,
@@ -18,6 +27,15 @@ class Blockchain {
     }
 
     static isValidChain(chain) {
+        /**
+         * Does the chain start with genesis?
+         * each block's lasthash is valid?
+         * each block's hash is valid?
+         * each block's difficulty is valid?
+         * 
+         * this function is just used for replaceChain
+         */
+
         if (JSON.stringify(chain[0]) !== JSON.stringify (Block.genesis())) return false ;
         for (let i=1; i<chain.length; i++) {
             const { timestamp, lastHash, hash, data, difficulty, nonce } = chain[i] ;
@@ -37,6 +55,13 @@ class Blockchain {
     }
 
     replaceChain(chain) {
+        /**
+         * more general rules of replacing a chain
+         * 1. shorter than me -> out (even the chain is valid still can't replace current one)
+         * 2. longer than me, but not valid -> out
+         * 3. longer than me, and valid -> replace
+        */
+
         if(chain.length <= this.chain.length) {
             console.error('the incoming chain must be longer') ;
             return ;
