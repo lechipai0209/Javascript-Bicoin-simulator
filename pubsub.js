@@ -48,8 +48,12 @@ class PubSub {
 
 
     async publish({channel, message}) {
-        console.log(`Publishing to channel ${channel}. Message: ${message}`) ;
+        console.log(`Publishing to channel ${channel}. Message: ${JSON.parse(message)}`) ;
+        await this.subscriber.unsubscribe(channel) ;
         await this.publisher.publish(channel, message) ;
+        await this.subscriber.subscribe(channel, (message, channel) =>{
+            this.handleMessage(message, channel)
+        }) ;
     }
 
     broadcastChain() {
