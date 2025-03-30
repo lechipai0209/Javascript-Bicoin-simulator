@@ -6,7 +6,8 @@
   "scripts": {
     "test": "jest --watchAll",
     "start": "node index.js",
-    "dev": "nodemon index.js"
+    "dev": "nodemon index.js",
+    "dev-peer": "cross-env GENERATE_PEER_PORT='true' nodemon index.js"
   },
   "keywords": [],
   "author": "",
@@ -15,8 +16,14 @@
     "jest": "^23.6.0"
   },
   "dependencies": {
+    "@redis/client": "^1.6.0",
+    "body-parser": "^1.20.3",
+    "cross-env": "^7.0.3",
     "express": "^4.21.2",
     "hex-to-binary": "^1.0.1",
-    "nodemon": "^3.1.9"
+    "nodemon": "^3.1.9",
+    "pubnub": "^9.3.0",
+    "redis": "^4.7.0",
+    "request": "^2.88.2"
   }
 }
