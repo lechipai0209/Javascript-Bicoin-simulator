@@ -83,7 +83,7 @@ class PubSub {
 }
 
 const test = async () => {
-    const Blockchain = require('./blockchain') ;
+    const Blockchain = require('../blockchain') ;
     const blockchain = new Blockchain() ;
     const pubsub = new PubSub({blockchain}) ;
     pubsub.broadcastChain() ;
