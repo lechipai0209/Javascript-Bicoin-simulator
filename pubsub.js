@@ -6,6 +6,19 @@ const CHANNELS = {
     BLOCKCHAIN: 'BLOCKCHAIN'
 } ;
 
+/**
+ * all redis clients' behabiors are async now,
+ * so might be little bit different from the tutorial
+ * 
+ * here is the logic : subscribeToChannels、publish are only
+ * charge for info exchange
+ * extra deal like stringify and parse and replaceChain are
+ * done in handleMessage and broadcastChain
+ * so is like  publish behav->broadcastChain and subscribe behav-> handleMessage
+ * so in index.js, we only need to call broadcastChain and care about handleMessage
+ * 
+ */
+
 class PubSub {
     constructor({blockchain}) {
         this.blockchain = blockchain ;
@@ -33,12 +46,16 @@ class PubSub {
         if (channel === CHANNELS.BLOCKCHAIN) {
             this.blockchain.replaceChain(parsedMessage) ;
         } 
-        // 判斷邏輯寫在replaceChain裡面而已。所以錯誤的chain 或是惡意的
-        // 還是檔的下來
+        // we have aleady defined the logical checks in replaceChain
+        // if the incoming chain is incorrect, it will be rejected
     }
 
     async subscribeToChannels() {
         for (let channel of Object.values(CHANNELS)) {
+            
+            // 【for .. of ..】 and 【for .. in ..】 are different
+            // the latter is used to get the both value and index
+
             console.log(`Subscribing to channel ${channel}`) ;
             await this.subscriber.subscribe(channel, (message, channel) => 
                 this.handleMessage(message, channel)
