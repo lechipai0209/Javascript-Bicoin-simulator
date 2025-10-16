@@ -1,5 +1,6 @@
 const Transaction = require('./transaction') ;
 const Wallet = require('./index') ;
+const { verifySignature } = require('../util') ;
 
 describe('Transaction', () => {
     let transaction, senderWallet, recipient, amount ;
@@ -10,7 +11,7 @@ describe('Transaction', () => {
         transaction = new Transaction( {senderWallet, recipient, amount} ) ;
     })
 
-    it('has and `id`', () => {
+    it('has an `id`', () => {
         expect(transaction).toHaveProperty('id') ;
     }) ;
 
@@ -30,4 +31,65 @@ describe('Transaction', () => {
         })
     })
 
-})
+    // this part just checks the existence but not validation
+    describe('input', ()=> { 
+        it('has an input', ()=>{
+            expect(transaction).toHaveProperty('input') ;
+        }) ; 
+
+        it('has an `timestamp` in the input', () => {
+            expect(transaction.input).toHaveProperty('timestamp') ;
+        }) ;
+
+        it('sets the `amount` to the senderWallet balance', () => {
+            expect(transaction.input.amount).toEqual(senderWallet.balance) ;
+        } ) ;
+
+
+        it('set the address to the senderrWallet punblicKey', () => {
+            expect(transaction.input.address).toEqual(senderWallet.publicKey) ;
+
+        } ) ;
+        
+
+        it('sign the input', () => {
+            expect(
+                verifySignature({
+                    publicKey: senderWallet.publicKey,
+                    data: transaction.outputMap,
+                    signature: transaction.input.signature
+                })
+            ).toBe(true) ;
+        }) ;
+
+    }) ;
+
+    describe("validTransaction()", () => {
+
+
+        describe('when the transaciton is valid', () => {
+            it('returns true', () => {
+               expect (Transaction.validTransaction(transaction)).toBe(true) ;
+            }) ;
+        }) ;
+        
+        describe('when the transaction is invalid', () => {
+            describe('and a transaction outputMap value is invalid', () => {
+                it('return false and logs an error', () => {
+                    transaction.outputMap[senderWallet.publicKey] = 999999 ;
+                    expect (Transaction.validTransaction(transaction)).toBe(false) ;
+                })
+            }) ;
+            
+            describe('and the transaction input signature is invalid', () => {
+                it('return false and logs an error', () => {
+                    
+                    transaction.input.signature = new Wallet().sign('data') ;
+                    
+                    expect (Transaction.validTransaction(transaction)).toBe(false) ;
+                })
+            })
+        })
+    })
+
+}) ;

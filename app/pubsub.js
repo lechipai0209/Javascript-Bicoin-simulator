@@ -3,7 +3,8 @@ const redis = require('redis') ;
 
 const CHANNELS = {
     TEST: 'TEST',
-    BLOCKCHAIN: 'BLOCKCHAIN'
+    BLOCKCHAIN: 'BLOCKCHAIN',
+    TRANSACTION: 'TRANSACTION'
 } ;
 
 /**
@@ -20,8 +21,10 @@ const CHANNELS = {
  */
 
 class PubSub {
-    constructor({blockchain}) {
+    constructor({blockchain, transactionPool}) {
         this.blockchain = blockchain ;
+        this.transactionPool = transactionPool ;
+
         const redisHost = '127.0.0.1';  
         const redisPort = 6379; 
         this.publisher = redis.createClient({ url: `redis://${redisHost}:${redisPort}` }) ; 
@@ -40,38 +43,41 @@ class PubSub {
         
         await this.subscribeToChannels() ;
     }
-    handleMessage(message, channel) {
-        console.log(`Message received. Channel: ${channel}. Message: ${message}.`);
-        const parsedMessage = JSON.parse(message) ;
-        if (channel === CHANNELS.BLOCKCHAIN) {
-            this.blockchain.replaceChain(parsedMessage) ;
-        } 
-        // we have aleady defined the logical checks in replaceChain
-        // if the incoming chain is incorrect, it will be rejected
-    }
+    
+
 
     async subscribeToChannels() {
         for (let channel of Object.values(CHANNELS)) {
             
             // 【for .. of ..】 and 【for .. in ..】 are different
-            // the latter is used to get the both value and index
+            // 【for .. of ..】 walks through by value(only for array not dict)
+            // 【for .. in ..】 walks through by key(suitable for array and dict)
 
             console.log(`Subscribing to channel ${channel}`) ;
             await this.subscriber.subscribe(channel, (message, channel) => 
                 this.handleMessage(message, channel)
-            ) ;
+        ) ;
+    }
+}
+// subscriber three steps: 1.create client 2. connnect 3. continue to listen
+
+    handleMessage(message, channel) {
+        console.log(`Message received. Channel: ${channel}. Message: ${message}.`);
+        const parsedMessage = JSON.parse(message) ;
+        switch(channel) {
+            case CHANNELS.BLOCK :
+                this.blockchain.replaceChain(parsedMessage) ;
+                break ;
+                // we have aleady defined the logical checks in replaceChain
+                // if the incoming chain is incorrect, it will be rejected
+            case CHANNELS.TRANSACTION :
+                this.transactionPool.setTransaction(parsedMessage) ;
+                break ;
+            default: 
+                return ;
         }
-    }
+    } ;
 
-
-    async publish({channel, message}) {
-        console.log(`Publishing to channel ${channel}. Message: ${JSON.parse(message)}`) ;
-        await this.subscriber.unsubscribe(channel) ;
-        await this.publisher.publish(channel, message) ;
-        await this.subscriber.subscribe(channel, (message, channel) =>{
-            this.handleMessage(message, channel)
-        }) ;
-    }
 
     broadcastChain() {
         this.publish({
@@ -80,7 +86,26 @@ class PubSub {
         })
     } ;
 
+    async publish({channel, message}) {
+        console.log(`Publishing to channel ${channel}. Message: ${JSON.parse(message)}`) ;
+        await this.subscriber.unsubscribe(channel) ;
+        await this.publisher.publish(channel, message) ;
+        await this.subscriber.subscribe(channel, (message, channel) =>{
+            this.handleMessage(message, channel)
+        }) ;
+        // to prevent sending message to itself
+    } ;
+
+    broadcastTransation(transaction) {
+        this.publish({
+            channel: CHANNELS.TRANSACTION,
+            message: JSON.stringify(transaction)
+        })
+    }
 }
+
+
+// test function
 
 const test = async () => {
     const Blockchain = require('../blockchain') ;
@@ -89,9 +114,12 @@ const test = async () => {
     pubsub.broadcastChain() ;
 }
 
-// test() ;
+if(require.main === module){
+    test() ;
+}else{
+    module.exports = PubSub ;
+}
 
-module.exports = PubSub ;
 
 
 
